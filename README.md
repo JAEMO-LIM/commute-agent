@@ -3,7 +3,7 @@
 
 지하철이 덜 붐비는 시각에 출근·퇴근하고 싶은 사람에게, 혼잡도 데이터와 서울시 안내 문서를 근거로 도착 마감을 지키는 출발 시각을 추천합니다.
 
-- 앱 주소: (배포 후 입력)
+- 앱 주소: https://commute-agent-cnjtkier5nozbysdqns2no.streamlit.app
 - SPEC.md(무엇을 만드는가), AGENTS.md(어떻게 만들고 검증하는가)
 - AI가 생성한 답이며 틀릴 수 있습니다.
 
