@@ -23,7 +23,7 @@ from agent import MAX_STEPS, ApprovalRequest, Done, Step, iter_agent, llm_from_s
 from harness import BLOCKED, ERROR, INVALID, OK, Harness  # noqa: E402
 
 EXAMPLES = [
-    "평일 아침 강남역 2호선 내선, 9시까지 도착해야 하고 30분 걸려. 너무 붐비지 않게 추천해 줘.",
+    "평일 아침 강남역 2호선 내선, 7시 이후에 출발해서 9시까지 도착해야 하고 30분 걸려. 너무 붐비지 않게 추천해 줘.",
     "평일 아침 신도림역 2호선 내선, 8시 30분까지 도착해야 하고 40분 걸려. 가장 한산한 시간으로 추천하고 결과를 저장해 줘.",
     "평일 저녁 시청역 2호선 외선 퇴근길, 20시까지 집에 도착해야 하고 35분 걸려. 6시 전후로 비교해 줘.",
 ]

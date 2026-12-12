@@ -313,6 +313,12 @@ class Harness:
             return "finish 전에 check_plan 으로 추천 시각이 제약조건을 만족하는지 검증해야 합니다."
         if chk["passed"]:
             dep = chk["departure"]
+            top = self.last_ranked.loc[self.last_ranked["순위"].idxmin()]
+            if dep != top["출발시각"] and chk["avg"] > float(top["평균혼잡도"]):
+                return (
+                    f"{dep} 보다 덜 붐비는 1위 후보 {top['출발시각']}({top['평균혼잡도']}%)이 있습니다. "
+                    "1위 후보를 check_plan 으로 검증하고 그 시각을 추천하세요."
+                )
             if dep not in answer and dep.lstrip("0") not in answer:
                 return f"답에 검증을 통과한 출발 시각 {chk['departure']} 이(가) 없습니다."
             src = chk["source"]

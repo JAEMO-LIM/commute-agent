@@ -462,3 +462,11 @@ def test_false_direction_limitation_is_rejected(harness):
     res = run_agent(GOAL, FakeLLM([FILTER, RANK, CHECK, wrong, FINISH_OK]), harness)
     assert [s.status for s in res.steps] == ["ok", "ok", "ok", "error", "ok"]
     assert "내선" in res.steps[3].observation
+
+
+def test_recommendation_must_be_the_least_crowded_candidate(harness):
+    second = J(thought="2위 검증", action="check_plan", args={"departure": "07:30"})
+    wrong = J(thought="끝", action="finish", answer="07:30 추천. 근거: (혼잡도_기준.txt, 1쪽).")
+    res = run_agent(GOAL, FakeLLM([FILTER, RANK, second, wrong, CHECK, FINISH_OK]), harness)
+    assert [s.status for s in res.steps] == ["ok", "ok", "ok", "error", "ok", "ok"]
+    assert "07:00" in res.steps[3].observation
