@@ -24,6 +24,9 @@ MAX_OBS_CHARS = 1800  # LLM 에 돌려줄 관찰 한 개의 최대 길이
 # 상태: ok 정상 / error 도구가 입력을 거부하거나 실패 / blocked 차단 / invalid LLM 응답 형식 오류
 OK, ERROR, BLOCKED, INVALID = "ok", "error", "blocked", "invalid"
 
+# 목표에 저장해 달라는 말이 있는지 ("저장하지 마" 는 요청이 아니다)
+SAVE_WISH = re.compile(r"저장(?!\s?(은\s?)?(하지|하진|말))")
+
 # 검증에 실패했을 때 답이 '못 맞춘다'고 밝혔는지 보는 표현
 UNMET = re.compile(
     r"(만족|충족)(하지|시키지|할 수 ?(가 )?없)|불충족|불가능|확인할 수 없|어렵|"
@@ -65,6 +68,7 @@ class Harness:
         self.searched: list[dict] = []  # 이번 목표에서 search_docs 가 돌려준 청크들
         self.queries: list[str] = []  # LLM 이 search_docs 에 직접 넣은 질문 (check_plan 의 자동 검색은 제외)
         self.last_check: dict | None = None  # check_plan 결과 (현재 순위 표에 대한 것)
+        self.save_requested = False  # 이번 목표에서 save_plan 승인을 물었는지 (거절도 포함)
         self.goal: str | None = None  # 사용자의 목표 문장. 있으면 도구 인자가 목표에 근거가 있는지 확인한다
         self.tools: dict[str, ToolSpec] = {}
         self._register()
@@ -81,6 +85,7 @@ class Harness:
         self.last_filtered = self.last_ranked = self.last_rank_args = self.last_check = None
         self.searched = []
         self.queries = []
+        self.save_requested = False
         self.goal = None
 
     # ------------------------------------------------------------ 도구 표 (SPEC.md 2절)
@@ -176,6 +181,8 @@ class Harness:
             return bad
         spec = self.tools[action]
         args = args or {}
+        if spec.name == "save_plan":
+            self.save_requested = True
         if spec.permission == "approval" and not (approved or (self.approve and self.approve(spec.name, args))):
             return Observation(BLOCKED, f"차단: {spec.name} 은(는) 사용자 승인이 필요하며 승인되지 않아 실행하지 않았습니다.")
         try:
@@ -321,6 +328,11 @@ class Harness:
                 )
             if dep not in answer and dep.lstrip("0") not in answer:
                 return f"답에 검증을 통과한 출발 시각 {chk['departure']} 이(가) 없습니다."
+            if self.goal and SAVE_WISH.search(self.goal) and not self.save_requested:
+                return (
+                    "사용자가 결과 저장을 요청했습니다. finish 전에 save_plan 을 호출해 승인을 받으세요. "
+                    "승인·거절 결과가 나온 뒤에 최종 답을 쓰세요."
+                )
             src = chk["source"]
             if src:
                 stem = Path(src["문서"]).stem

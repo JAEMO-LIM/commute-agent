@@ -9,7 +9,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import agent  # noqa: E402
 from agent import MAX_STEPS, build_system_prompt, iter_agent, parse_action, run_agent  # noqa: E402
-from harness import UNMET, Harness  # noqa: E402
+from harness import SAVE_WISH, UNMET, Harness  # noqa: E402
 from tools import build_doc_index, tidy_congestion  # noqa: E402
 
 # 강남 2호선 내선, 평일 (손계산 가능한 표본). 08:30 출발은 09:00 마감을 30분 소요로 딱 맞춘다.
@@ -470,3 +470,17 @@ def test_recommendation_must_be_the_least_crowded_candidate(harness):
     res = run_agent(GOAL, FakeLLM([FILTER, RANK, second, wrong, CHECK, FINISH_OK]), harness)
     assert [s.status for s in res.steps] == ["ok", "ok", "ok", "error", "ok", "ok"]
     assert "07:00" in res.steps[3].observation
+
+
+def test_save_request_cannot_be_skipped(harness):
+    """저장을 요청한 목표는 save_plan 승인을 묻기 전에 끝낼 수 없다. 거절(승인 없음)해도 물은 것으로 친다."""
+    goal = GOAL + " 결과를 저장해 줘."
+    save = J(thought="저장", action="save_plan", args={"summary": "07:00 출발"})
+    res = run_agent(goal, FakeLLM([FILTER, RANK, CHECK, FINISH_OK, save, FINISH_OK]), harness)
+    assert [s.status for s in res.steps] == ["ok", "ok", "ok", "error", "blocked", "ok"]
+    assert "save_plan" in res.steps[3].observation and res.stopped is None
+
+
+@pytest.mark.parametrize("text, wish", [("저장해 줘", True), ("저장까지 부탁해", True), ("저장하지 마", False), ("저장은 하지 말고", False), ("추천해 줘", False)])
+def test_save_wish(text, wish):
+    assert bool(SAVE_WISH.search(text)) is wish
